@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Manage Books · Admin{% endblock %}
+
+{% block head %}
+<style>
+  .admin-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:12px 0;}
+  .admin-actions{display:flex;gap:8px;align-items:center;}
+  .filter-row{display:flex;gap:8px;align-items:center;flex:1;}
+  .input.input--search{min-width:280px}
+  .cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+  .book-card .card-title{font-size:1.05rem;margin:0 0 2px}
+  .book-card .card-author{color:var(--muted);font-size:.95rem;margin-bottom:6px}
+  .badge{display:inline-block;padding:.25rem .5rem;border-radius:999px;background:rgba(255,255,255,.06);font-size:.8rem}
+  .badge.isbn{font-variant-numeric:tabular-nums}
+  .genre-badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .card-foot{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+  .soft{opacity:.8}
+  @media (max-width:680px){ .input.input--search{min-width:180px} }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h1 style="margin:0 0 6px;">Books</h1>
+  <p class="muted" style="margin:0;">Manage your catalog — search, sort, edit, or delete.</p>
+
+  <div class="admin-toolbar">
+    <div class="filter-row">
+      <input id="q" class="input input--search" type="search" placeholder="Search title / author / genre / ISBN">
+      <select id="sortSel" class="chip" aria-label="Sort">
+        <option value="title">Sort: Title (A→Z)</option>
+        <option value="author">Sort: Author (A→Z)</option>
+      </select>
+    </div>
+    <div class="admin-actions">
+      <a class="btn btn-primary" href="{{ url_for('admin_books_new') }}">+ New Book</a>
+    </div>
+  </div>
+
+  {% if items %}
+    <div id="grid" class="cards-grid">
+      {% for b in items %}
+      <article class="card book-card"
+               data-title="{{ (b.title or '')|lower }}"
+               data-author="{{ (b.author or '')|lower }}"
+               data-genres="{{ (b.genres or '')|lower }}"
+               data-isbn="{{ (b.isbn or '')|lower }}">
+        <header>
+          <h3 class="card-title">{{ b.title }}</h3>
+          <div class="card-author">{{ b.author or '—' }}</div>
+        </header>
+
+        <div class="genre-badges">
+          {% for g in (b.genres or '').split(',') if g.strip() %}
+            <span class="badge">{{ g.strip() }}</span>
+          {% endfor %}
+          {% if b.isbn %}<span class="badge isbn">ISBN {{ b.isbn }}</span>{% endif %}
+        </div>
+
+        <div class="card-foot">
+          <span class="soft">#{{ b.id }}</span>
+          <div style="display:flex;gap:8px;">
+            <a class="btn btn-ghost" href="{{ url_for('admin_books_edit', bid=b.id) }}">Edit</a>
+            <form method="post" action="{{ url_for('admin_books_delete', bid=b.id) }}"
+                  onsubmit="return confirm('Delete “{{ b.title }}”?');" style="display:inline;">
+              <button class="btn btn-ghost" type="submit">Delete</button>
+            </form>
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="muted" style="margin-top:10px;">No books yet. Add your first one!</p>
+  {% endif %}
+</div>
+
+<script>
+(function(){
+  const q = document.getElementById('q');
+  const grid = document.getElementById('grid');
+  const sortSel = document.getElementById('sortSel');
+  if(!grid) return;
+
+  function norm(s){ return (s||'').toLowerCase().trim(); }
+  function tokens(s){ return norm(s).split(/\s+/).filter(Boolean); }
+
+  function applyFilter(){
+    const toks = tokens(q.value);
+    const cards = Array.from(grid.children);
+    cards.forEach(card=>{
+      const hay = [
+        card.dataset.title, card.dataset.author,
+        card.dataset.genres, card.dataset.isbn
+      ].join(' ');
+      const ok = toks.every(t => hay.includes(t));
+      card.style.display = ok ? '' : 'none';
+    });
+  }
+
+  function applySort(){
+    const cards = Array.from(grid.children);
+    const key = sortSel.value;
+    cards.sort((a,b)=>{
+      const A = (a.dataset[key]||'').localeCompare(b.dataset[key]||'', undefined, {sensitivity:'base'});
+      return A;
+    });
+    cards.forEach(c => grid.appendChild(c));
+  }
+
+  q.addEventListener('input', applyFilter);
+  sortSel.addEventListener('change', applySort);
+
+  // initial
+  applySort();
+})();
+</script>
+{% endblock %}

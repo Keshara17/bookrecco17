@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Predictions · Admin{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Trending Predictions <small class="muted">last {{ since_days }} days</small></h1>
+  <div class="actions">
+    <a class="btn btn-secondary" href="{{ url_for('admin_predictions_keywords') }}">🔮 Keyword Combos</a>
+    <a class="btn btn-secondary" href="{{ url_for('admin_predicted_authors') }}">⭐ Author Spotlight</a>
+    <a class="btn" href="{{ url_for('admin_home') }}">← Back to Admin</a>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <section class="card">
+    <h2 class="card-title">Hot Search Terms</h2>
+    {% if top_terms %}
+    <table class="table">
+      <thead>
+        <tr><th>#</th><th>Term</th><th>Trend Score</th></tr>
+      </thead>
+      <tbody>
+      {% for t,score in top_terms %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td class="mono">{{ t }}</td>
+          <td>{{ score }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+      <p>No recent searches found.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2 class="card-title">Recommended Books (from trends)</h2>
+    {% if recommendations %}
+      <div class="cards">
+        {% for b in recommendations %}
+        <article class="card item">
+          <header>
+            <h3 class="title">{{ b.title }}</h3>
+            <div class="sub">by {{ b.author or "Unknown" }}</div>
+          </header>
+          <div class="meta">
+            {% if b.avg_rating %}<span class="badge">★ {{ '%.2f'|format(b.avg_rating) }}</span>{% endif %}
+            {% if b.num_ratings %}<span class="badge">{{ b.num_ratings }} ratings</span>{% endif %}
+          </div>
+          {% if b.genres %}<div class="tags">{{ b.genres }}</div>{% endif %}
+          {% if b._key %}
+            <a class="btn btn-primary" href="{{ url_for('book', key=b._key) }}">Details</a>
+          {% endif %}
+        </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p>No recommendations available yet.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

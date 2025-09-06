@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% if b %}
+  {% set page_title = 'Edit Book' %}
+{% else %}
+  {% set page_title = 'Add Book' %}
+{% endif %}
+
+{% block title %}{{ page_title }} — BookRecco{% endblock %}
+{% block content %}
+<h1>{{ page_title }}</h1>
+
+<form method="post" class="form">
+  <label>
+    Title
+    <input type="text" name="title" value="{{ (b.title if b else '') | e }}" required>
+  </label>
+
+  <label>
+    ISBN
+    <input type="text" name="isbn" value="{{ (b.isbn if b else '') | e }}">
+  </label>
+
+  <label>
+    Genres (comma-separated)
+    <input type="text" name="genres" value="{{ (b.genres if b else '') | e }}">
+  </label>
+
+  <label>
+    Average Rating
+    <input type="number" step="0.1" min="0" max="5" name="avg_rating"
+           value="{{ (b.avg_rating if b and b.avg_rating is not none else '') }}">
+  </label>
+
+  <label>
+    Number of Pages
+    <input type="number" min="1" name="num_pages" value="{{ (b.num_pages if b and b.num_pages else '') }}">
+  </label>
+
+  <label>
+    Description
+    <textarea name="description" rows="6">{{ (b.description if b else '') | e }}</textarea>
+  </label>
+
+  <div class="actions">
+    <button type="submit" class="btn">Save</button>
+    <a class="btn secondary" href="{{ url_for('author_books_list_my') }}">Back to My Books</a>
+  </div>
+</form>
+{% endblock %}

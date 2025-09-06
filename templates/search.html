@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+{% block title %}Search · BookRecco{% endblock %}
+
+{% block content %}
+
+<section class="search-hero">
+  <div class="container search-grid">
+    <!-- Search form panel -->
+    <div class="form-card">
+      <h1 style="margin-bottom:6px;">Search books</h1>
+      <p class="muted" style="margin-bottom:14px;">Choose up to three genres and optionally an author. Click chips to auto-fill.</p>
+
+      <form method="get" action="{{ url_for('search') }}">
+        <!-- Genres -->
+        <div class="label">Genres</div>
+        <div class="form-row-3" style="margin-bottom:10px;">
+          <div>
+            <input class="input" list="genre-list" name="g1" id="g1"
+                   value="{{ g1_val }}" placeholder="Main genre (e.g., Science Fiction)">
+          </div>
+          <div>
+            <input class="input" list="genre-list" name="g2" id="g2"
+                   value="{{ g2_val }}" placeholder="Second genre (optional)">
+          </div>
+          <div>
+            <input class="input" list="genre-list" name="g3" id="g3"
+                   value="{{ g3_val }}" placeholder="Third genre (optional)">
+          </div>
+        </div>
+
+        <!-- Author -->
+        <div class="label">Author (optional)</div>
+        <div class="form-row" style="margin-bottom:10px;">
+          <div>
+            <input class="input" list="author-list" name="author" id="author"
+                   value="{{ author_val }}" placeholder="Author name">
+          </div>
+          <div class="control-row">
+            <label style="display:flex;align-items:center;gap:8px;">
+              <input type="checkbox" name="remember" value="1" {% if request.args.get('remember') == '1' %}checked{% endif %}>
+              <span class="muted">Remember my choices</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="control-row" style="margin-top:6px;">
+          <button class="btn btn-primary" type="submit">Search</button>
+          <a class="btn btn-ghost" href="{{ url_for('search') }}">Clear</a>
+        </div>
+
+        <!-- Quick genre chips -->
+        {% if genre_suggestions %}
+        <div class="label" style="margin-top:14px;">Quick pick</div>
+        <div class="suggest-chips" id="genreChips">
+          {% for g in genre_suggestions[:18] %}
+            <button type="button" class="chip" data-raw="{{ g }}">{{ g }}</button>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Datalists -->
+        <datalist id="genre-list">
+          {% for g in genre_suggestions %}
+            <option value="{{ g }}"></option>
+          {% endfor %}
+        </datalist>
+        <datalist id="author-list">
+          {% for a in author_suggestions %}
+            <option value="{{ a }}"></option>
+          {% endfor %}
+        </datalist>
+      </form>
+    </div>
+
+    <!-- Right side slider (distinct from Home) -->
+    <aside class="side-slider side-slider--tall" aria-label="Search mood images">
+      <div class="slides" id="search-slides">
+        <img src="{{ url_for('static', filename='brand/search1.jpeg') }}" alt="" class="slide active">
+        <img src="{{ url_for('static', filename='brand/search2.jpeg') }}" alt="" class="slide">
+        <img src="{{ url_for('static', filename='brand/search3.jpeg') }}" alt="" class="slide">
+        <img src="{{ url_for('static', filename='brand/search4.jpeg') }}" alt="" class="slide">
+        <img src="{{ url_for('static', filename='brand/search5.jpeg') }}" alt="" class="slide">
+        <img src="{{ url_for('static', filename='brand/search6.jpeg') }}" alt="" class="slide">
+      </div>
+      <div class="side-overlay"></div>
+      <div class="dots" id="search-dots" aria-hidden="true">
+        <button class="dot active" type="button"></button>
+        <button class="dot" type="button"></button>
+        <button class="dot" type="button"></button>
+        <button class="dot" type="button"></button>
+        <button class="dot" type="button"></button>
+        <button class="dot" type="button"></button>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="results-head">
+      {% if total is not none %}
+        <div>
+          {% if total == 0 %}
+            <strong>No results</strong> — try fewer filters or different genres.
+          {% else %}
+            <strong>{{ total }}</strong> result{{ '' if total==1 else 's' }} found
+            {% if shown and shown != total %}<span class="muted">(showing {{ shown }})</span>{% endif %}
+          {% endif %}
+        </div>
+      {% else %}
+        <div class="muted">Tip: combine genres like <em>Science Fiction</em> + <em>Thriller</em> for sharper matches.</div>
+      {% endif %}
+
+      {% if request.query_string %}
+        <a class="btn btn-ghost" href="{{ url_for('search') }}">New search</a>
+      {% endif %}
+    </div>
+
+    {% if rows is not none and rows %}
+      <div class="upcoming-grid">
+        {% for r in rows %}
+          <article class="card">
+            <header>
+              <h3 class="card-title">
+                <a href="{{ url_for('book', key=r['_key']) }}?from={{ current_qs|default('', true) }}" style="text-decoration:none">
+                  {{ r.title }}
+                </a>
+              </h3>
+              <div class="card-author">{{ r.author }}</div>
+            </header>
+
+            <div class="card-meta">
+              {% if r.genres %}<span class="muted">{{ r.genres }}</span>{% endif %}
+              <div>
+                {% if r.avg_rating %}<span class="pill">★ {{ '%.1f'|format(r.avg_rating) }}</span>{% endif %}
+                {% if r.num_pages %}<span class="pill">{{ r.num_pages }} pages</span>{% endif %}
+              </div>
+            </div>
+
+            {% if r.description %}
+              <p style="margin-top:8px;" class="muted">{{ r.description }}</p>
+            {% endif %}
+          </article>
+        {% endfor %}
+      </div>
+    {% elif rows is not none %}
+      <p class="muted">Nothing matched this query.</p>
+    {% endif %}
+  </div>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Map canonical -> proper display names
+  function properName(s){
+    if(!s) return '';
+    const m = {
+      'sci fi':'Science Fiction',
+      'science fiction':'Science Fiction',
+      'young adult':'Young Adult',
+      'historical':'Historical Fiction',
+      'graphic novel':'Graphic Novel',
+      'self-help':'Self-Help',
+      'nonfiction':'Nonfiction',
+      'ya':'Young Adult',
+      'childrens':'Children',
+    };
+    const t = s.trim().toLowerCase();
+    return m[t] || s.replace(/\b\w/g, c => c.toUpperCase());
+  }
+
+  // Quick chips: fill next empty genre input
+  (function(){
+    const chips = Array.from(document.querySelectorAll('#genreChips .chip'));
+    const g1 = document.getElementById('g1');
+    const g2 = document.getElementById('g2');
+    const g3 = document.getElementById('g3');
+
+    // Update chip text to pretty form
+    chips.forEach(ch => {
+      const raw = ch.getAttribute('data-raw') || ch.textContent.trim();
+      ch.textContent = properName(raw);
+    });
+
+    function fillNext(v){
+      if(!g1.value) g1.value = v;
+      else if(!g2.value) g2.value = v;
+      else g3.value = v;
+    }
+    chips.forEach(ch => ch.addEventListener('click', () => {
+      fillNext(ch.getAttribute('data-raw'));
+    }));
+  })();
+
+  // Right-side SEARCH slider (different timing from Home)
+  (function(){
+    const root = document.getElementById('search-slides');
+    if(!root) return;
+    const slides = Array.from(root.querySelectorAll('.slide'));
+    const dots = Array.from(document.querySelectorAll('#search-dots .dot'));
+    let i = 0, timer = null;
+    const DURATION = 5200;
+
+    function setActive(n){
+      slides[i].classList.remove('active');
+      dots[i].classList.remove('active');
+      i = (n + slides.length) % slides.length;
+      slides[i].classList.add('active');
+      dots[i].classList.add('active');
+    }
+    function next(){ setActive(i+1); }
+    function start(){ if(!timer) timer = setInterval(next, DURATION); }
+    function stop(){ if(timer){ clearInterval(timer); timer=null; } }
+
+    dots.forEach((d, idx) => d.addEventListener('click', () => { stop(); setActive(idx); start(); }));
+    const slider = document.querySelector('.side-slider--tall');
+    slider.addEventListener('mouseenter', stop);
+    slider.addEventListener('mouseleave', start);
+    window.addEventListener('load', start);
+  })();
+</script>
+{% endblock %}

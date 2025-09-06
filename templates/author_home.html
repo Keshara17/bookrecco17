@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Author Dashboard — BookRecco{% endblock %}
+{% block content %}
+<h1>Author Dashboard</h1>
+
+<p>Welcome! Use the links below to manage your profile and books.</p>
+<ul class="grid">
+  <li><a class="btn" href="{{ url_for('author_profile') }}">Create / Edit My Profile</a></li>
+  <li><a class="btn" href="{{ url_for('author_books_list_my') }}">View My Books</a></li>
+  <li><a class="btn" href="{{ url_for('author_books_new_my') }}">Add a New Book</a></li>
+</ul>
+
+<p class="hint">Tip: you must create your author profile once. After that, any book you add is automatically linked to your profile.</p>
+{% endblock %}

@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}About · BookRecco{% endblock %}
+
+{% block content %}
+
+<!-- Hero -->
+<section class="about-hero">
+  <div class="container about-head">
+    <div>
+      <h1 class="about-title">Helping readers find the right book — fast.</h1>
+      <p class="about-sub">
+        BookRecco blends clean data with simple filters to surface titles that match your mood,
+        not just what’s trending. Pick a few genres, optionally an author, and we’ll do the rest.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="{{ url_for('search') }}">Start searching</a>
+        <a class="btn btn-ghost" href="{{ url_for('contact') }}">Contact us</a>
+      </div>
+      <div class="chip-wrap">
+        <span class="chip">Fast</span>
+        <span class="chip">Accurate</span>
+        <span class="chip">Privacy-friendly</span>
+      </div>
+    </div>
+
+    <div class="about-visual" aria-hidden="true">
+      <div class="blob a"></div>
+      <div class="blob b"></div>
+      <div class="grid"></div>
+    </div>
+  </div>
+</section>
+
+<!-- What we do -->
+<section class="section">
+  <div class="container">
+    <h2 style="margin-bottom:10px;">What we do</h2>
+    <div class="feature-grid">
+      <article class="feature">
+        <h3>Smart genre matching</h3>
+        <p>We normalize genre labels (e.g., “Sci-Fi” → “Science Fiction”) and match by overlap, so your mix of tags leads to better picks.</p>
+      </article>
+      <article class="feature">
+        <h3>Live upcoming releases</h3>
+        <p>Optionally pull new and upcoming titles from Google Books, with local fallbacks so the section never feels empty.</p>
+      </article>
+      <article class="feature">
+        <h3>Admin curation</h3>
+        <p>Admins can add/edit books and authors, and review search patterns to improve the catalog over time.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- Stats -->
+<section class="section">
+  <div class="container">
+    <h2 style="margin-bottom:10px;">By the numbers</h2>
+    <div class="stats">
+      <div class="stat">
+        <div class="num">{{ books if books is defined else 1200 }}</div>
+        <div class="lbl">Books indexed</div>
+      </div>
+      <div class="stat">
+        <div class="num">{{ authors if authors is defined else 300 }}</div>
+        <div class="lbl">Authors</div>
+      </div>
+      <div class="stat">
+        <div class="num">~{{ genre_suggestions|length if genre_suggestions is defined else 40 }}</div>
+        <div class="lbl">Genres</div>
+      </div>
+      <div class="stat">
+        <div class="num">∞</div>
+        <div class="lbl">Combos</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- How it started (timeline) -->
+<section class="section">
+  <div class="container">
+    <h2 style="margin-bottom:10px;">How it started</h2>
+    <div class="timeline">
+      <div class="milestone">
+        <span class="badge">Idea</span>
+        <h3 style="margin:6px 0 6px;">Simple filters, great results</h3>
+        <p class="muted">We wanted a site that prioritizes clarity over clutter—no endless scrolling needed.</p>
+      </div>
+      <div class="milestone">
+        <span class="badge">Data</span>
+        <h3 style="margin:6px 0 6px;">Cleaned genres & authors</h3>
+        <p class="muted">We normalize messy labels so “YA”, “Young-Adult”, and “young adult” behave the same.</p>
+      </div>
+      <div class="milestone">
+        <span class="badge">Live</span>
+        <h3 style="margin:6px 0 6px;">Upcoming releases</h3>
+        <p class="muted">Google Books integration highlights what’s new; local fallbacks keep it reliable.</p>
+      </div>
+      <div class="milestone">
+        <span class="badge">Next</span>
+        <h3 style="margin:6px 0 6px;">Smarter signals</h3>
+        <p class="muted">Lightweight ML to learn from search patterns—always respecting user privacy.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Team (optional; use your images if available) -->
+<section class="section">
+  <div class="container">
+    <h2 style="margin-bottom:10px;">The team</h2>
+    <div class="team-grid">
+      <div class="profile">
+        <img src="{{ url_for('static', filename='brand/admin.jpeg') }}" alt="">
+        <div class="name">Admin</div>
+        <div class="role">Curator</div>
+      </div>
+      <div class="profile">
+        <img src="{{ url_for('static', filename='brand/author.jpeg') }}" alt="">
+        <div class="name">Author</div>
+        <div class="role">Contributor</div>
+      </div>
+      <div class="profile">
+        <img src="{{ url_for('static', filename='brand/user.jpeg') }}" alt="">
+        <div class="name">You</div>
+        <div class="role">Reader</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="section">
+  <div class="container">
+    <div class="cta">
+      <div style="display:flex; flex-wrap:wrap; gap:14px; align-items:center; justify-content:space-between;">
+        <div>
+          <h2 style="margin:0 0 6px;">Ready to discover your next favorite book?</h2>
+          <p class="muted" style="margin:0;">Search by mood—mix genres and authors to dial in the perfect read.</p>
+        </div>
+        <a class="btn btn-primary" href="{{ url_for('search') }}">Explore now</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

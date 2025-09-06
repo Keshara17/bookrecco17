@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Login · BookRecco{% endblock %}
+
+{% block content %}
+
+<!-- Soft, theme-colored hero -->
+<section class="login-hero">
+  <div class="container auth-grid">
+
+    <!-- Left: Login form -->
+    <form class="form-card auth-card" method="post" action="{{ url_for('login', next=request.args.get('next')) }}">
+      <div class="auth-head">
+        <img src="{{ url_for('static', filename='brand/logo.png') }}" alt="" class="auth-logo">
+        <div>
+          <h1 class="auth-title">Welcome back</h1>
+          <p class="muted">Sign in to continue.</p>
+        </div>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="alerts" style="margin-top:8px;">
+            {% for cat, msg in messages %}
+              <div class="alert {{ 'alert-error' if cat=='error' else 'alert-info' }}">{{ msg }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <div class="field">
+        <label class="label" for="username">Username</label>
+        <input class="input" id="username" name="username" type="text" autocomplete="username" placeholder="yourname" required>
+      </div>
+
+      <div class="field">
+        <label class="label" for="password">Password</label>
+        <div class="input-wrap">
+          <input class="input" id="password" name="password" type="password" autocomplete="current-password" placeholder="••••••••" required>
+          <button class="toggle-pass" type="button" aria-label="Show password">👁️</button>
+        </div>
+      </div>
+
+      <div class="control-row" style="margin-top:6px;">
+        <label style="display:flex;align-items:center;gap:8px;">
+          <input type="checkbox" name="remember" value="1">
+          <span class="muted">Remember me</span>
+        </label>
+        <span class="spacer"></span>
+        <a class="btn-link" href="{{ url_for('register') }}">Create account</a>
+      </div>
+
+      <div class="control-row" style="margin-top:12px;">
+        <button class="btn btn-primary" type="submit">Sign in</button>
+        <a class="btn btn-ghost" href="{{ url_for('home') }}">Cancel</a>
+      </div>
+    </form>
+
+    <!-- Right: Accent panel (keeps the page lively) -->
+    <aside class="welcome-card">
+      <div class="welcome-blobs" aria-hidden="true">
+        <div class="wblob a"></div>
+        <div class="wblob b"></div>
+      </div>
+      <div class="welcome-inner">
+        <h2>Your reading hub</h2>
+        <p class="muted">
+          Search by mood, discover upcoming releases, and curate your own catalog.
+        </p>
+        <ul class="welcome-points">
+          <li>Fast, clean search</li>
+          <li>Smart genre matching</li>
+          <li>Admin curation tools</li>
+        </ul>
+      </div>
+    </aside>
+
+  </div>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Simple show/hide password toggle
+  (function(){
+    const btn = document.querySelector('.toggle-pass');
+    if(!btn) return;
+    const input = document.getElementById('password');
+    btn.addEventListener('click', () => {
+      const isPw = input.type === 'password';
+      input.type = isPw ? 'text' : 'password';
+      btn.textContent = isPw ? '🙈' : '👁️';
+      btn.setAttribute('aria-label', isPw ? 'Hide password' : 'Show password');
+      input.focus();
+    });
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}Manage Users · Admin{% endblock %}
+
+{% block head %}
+<style>
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:12px 0}
+  .filters{display:flex;gap:8px;align-items:center;flex:1}
+  .input--search{min-width:280px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+  .user-card .card-title{font-size:1.05rem;margin:0}
+  .user-head{display:flex;gap:10px;align-items:center;margin-bottom:6px}
+  .avatar{width:36px;height:36px;border-radius:999px;background:rgba(255,255,255,.08);display:grid;place-items:center;font-weight:700}
+  .badge{display:inline-block;padding:.25rem .5rem;border-radius:999px;background:rgba(255,255,255,.06);font-size:.8rem}
+  .badge.role-admin{background:rgba(255,0,0,.18)}
+  .badge.role-author{background:rgba(0,128,255,.18)}
+  .badge.role-user{background:rgba(0,255,128,.18)}
+  .small{font-size:.92rem}
+  .soft{opacity:.8}
+  .card-foot{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+  @media (max-width:680px){ .input--search{min-width:180px} }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h1 style="margin:0 0 6px;">Users</h1>
+  <p class="muted" style="margin:0 0 8px;">Create, edit, and manage roles.</p>
+
+  <div class="toolbar">
+    <div class="filters">
+      <input id="q" class="input input--search" type="search" placeholder="Search username">
+      <select id="roleSel" class="chip" aria-label="Role filter">
+        <option value="">All roles</option>
+        <option value="admin">Admin</option>
+        <option value="author">Author</option>
+        <option value="user">User</option>
+      </select>
+      <select id="sortSel" class="chip" aria-label="Sort">
+        <option value="name">Sort: Name (A→Z)</option>
+        <option value="date_desc">Sort: Newest first</option>
+        <option value="date_asc">Sort: Oldest first</option>
+      </select>
+      <span id="countLbl" class="muted small">{{ items|length }} total</span>
+    </div>
+    <a class="btn btn-primary" href="{{ url_for('admin_users_new') }}">+ New User</a>
+  </div>
+
+  {% if items %}
+  <div id="grid" class="cards">
+    {% for u in items %}
+    <article class="card user-card"
+             data-name="{{ (u.username or '')|lower }}"
+             data-role="{{ (u.role or '')|lower }}"
+             data-date="{{ u.created_at.isoformat() if u.created_at }}">
+      <header class="user-head">
+        <div class="avatar">{{ (u.username or '?')[:1] | upper }}</div>
+        <div>
+          <h3 class="card-title">{{ u.username }}</h3>
+          <span class="badge role-{{ u.role }}">{{ u.role|capitalize }}</span>
+        </div>
+      </header>
+
+      <div class="soft small">{{ u.created_at.strftime('%Y-%m-%d %H:%M') if u.created_at }}</div>
+
+      <div class="card-foot">
+        <span class="soft">#{{ u.id }}</span>
+        <div style="display:flex;gap:8px;">
+          <a class="btn btn-ghost" href="{{ url_for('admin_users_edit', uid=u.id) }}">Edit</a>
+
+          {% if current_user.is_authenticated and current_user.id == u.id %}
+            <button class="btn btn-ghost" type="button" title="You cannot delete your own account" disabled>Delete</button>
+          {% else %}
+            <form method="post" action="{{ url_for('admin_users_delete', uid=u.id) }}"
+                  onsubmit="return confirm('Delete “{{ u.username }}”?');" style="display:inline;">
+              <button class="btn btn-ghost" type="submit">Delete</button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+    <p class="muted" style="margin-top:10px;">No users yet.</p>
+  {% endif %}
+</div>
+
+<script>
+(function(){
+  const q = document.getElementById('q');
+  const grid = document.getElementById('grid');
+  const roleSel = document.getElementById('roleSel');
+  const sortSel = document.getElementById('sortSel');
+  const countLbl = document.getElementById('countLbl');
+  if(!grid) return;
+
+  function toks(s){ return (s||'').toLowerCase().trim().split(/\s+/).filter(Boolean); }
+
+  function filter(){
+    const T = toks(q.value);
+    const role = roleSel.value;
+    let shown = 0;
+    [...grid.children].forEach(card=>{
+      const okTxt = T.every(t => (card.dataset.name||'').includes(t));
+      const okRole = !role || (card.dataset.role === role);
+      const ok = okTxt && okRole;
+      card.style.display = ok ? '' : 'none';
+      if(ok) shown++;
+    });
+    countLbl.textContent = `${shown} shown · ${grid.children.length} total`;
+  }
+
+  function sort(){
+    const mode = sortSel.value;
+    const cards = [...grid.children];
+    const cmp = {
+      name: (a,b)=> (a.dataset.name||'').localeCompare(b.dataset.name||'', undefined, {sensitivity:'base'}),
+      date_desc: (a,b)=> new Date(b.dataset.date||0) - new Date(a.dataset.date||0),
+      date_asc:  (a,b)=> new Date(a.dataset.date||0) - new Date(b.dataset.date||0),
+    }[mode] || ((a,b)=>0);
+    cards.sort(cmp).forEach(c => grid.appendChild(c));
+  }
+
+  q.addEventListener('input', filter);
+  roleSel.addEventListener('change', filter);
+  sortSel.addEventListener('change', sort);
+  sort(); filter();
+})();
+</script>
+{% endblock %}

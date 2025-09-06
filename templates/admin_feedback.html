@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+{% block title %}Feedback Analysis · Admin{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <h2 class="mb-3">Feedback Analysis</h2>
+
+  <div class="d-flex gap-2 mb-4">
+    <a href="{{ url_for('admin_home') }}" class="btn btn-outline-secondary">Back to Admin</a>
+    <button id="refreshBtn" type="button" class="btn btn-primary">Refresh stats</button>
+  </div>
+
+  <!-- Stats -->
+  <div id="statsWrap" data-has-server="{{ '1' if stats else '0' }}">
+    {% if stats %}
+    <div class="row g-3">
+      <div class="col-md-3">
+        <div class="card h-100">
+          <div class="card-body">
+            <div class="text-muted">Total messages</div>
+            <div class="display-6">{{ stats.total }}</div>
+            <div class="text-muted small">Last 30 days: {{ stats.last30 }}</div>
+          </div>
+        </div>
+      </div>
+      {% if stats.avg_sent is defined %}
+      <div class="col-md-3">
+        <div class="card h-100">
+          <div class="card-body">
+            <div class="text-muted">Avg sentiment</div>
+            <div class="display-6">{{ "%.2f"|format(stats.avg_sent) }}</div>
+            <div class="text-muted small">
+              +{{ stats.sent_pos or 0 }} / {{ stats.sent_neu or 0 }} / −{{ stats.sent_neg or 0 }}
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+      <div class="col-md-6">
+        <div class="card h-100">
+          <div class="card-body">
+            <div class="text-muted mb-2">Top words</div>
+            {% if stats.top_words %}
+              {% for w, c in stats.top_words %}
+              <span class="badge bg-secondary me-1 mb-1">{{ w }} <span class="opacity-75">({{ c }})</span></span>
+              {% endfor %}
+            {% else %}
+              <div class="text-muted">—</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mt-4">
+      <div class="card-header">Daily message volume</div>
+      <div class="card-body">
+        {% if stats.counts %}
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead><tr><th style="width: 160px;">Date</th><th>Count</th></tr></thead>
+            <tbody>
+              {% for row in stats.counts %}
+              <tr>
+                <td class="text-nowrap">{{ row.day }}</td>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    <div class="bg-primary" style="height:10px;width:{{ 8 + row.count*12 }}px;border-radius:4px;"></div>
+                    <span class="text-muted">{{ row.count }}</span>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="text-muted mb-0">No history yet.</p>
+        {% endif %}
+      </div>
+    </div>
+    {% else %}
+    <div class="alert alert-info mb-0">
+      No server-side stats provided. Click <strong>Refresh stats</strong> to load from the API.
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Recent messages (optional) -->
+  {% if messages %}
+  <div class="card mt-4">
+    <div class="card-header">Recent messages</div>
+    <div class="card-body">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead>
+            <tr>
+              <th class="text-nowrap">Date</th>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Message</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for m in messages %}
+            <tr>
+              <td class="text-nowrap">{{ m.created_at }}</td>
+              <td>{{ m.name }}</td>
+              <td class="text-muted">{{ m.email }}</td>
+              <td style="max-width: 600px;">{{ m.message }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Simple client-side fetch to /api/v1/feedback/summary -->
+<script>
+(function(){
+  const btn = document.getElementById('refreshBtn');
+  const hasServer = document.getElementById('statsWrap')?.dataset?.hasServer === '1';
+
+  async function loadStats(){
+    try{
+      const r = await fetch('/api/v1/feedback/summary', {credentials:'same-origin'});
+      if(!r.ok){ throw new Error('HTTP '+r.status); }
+      const s = await r.json();
+      renderStats(s);
+    }catch(err){
+      alert('Failed to load stats: '+err.message);
+    }
+  }
+
+  function renderStats(s){
+    const wrap = document.getElementById('statsWrap');
+    wrap.innerHTML = `
+      <div class="row g-3">
+        <div class="col-md-3">
+          <div class="card h-100"><div class="card-body">
+            <div class="text-muted">Total messages</div>
+            <div class="display-6">${s.total ?? 0}</div>
+            <div class="text-muted small">Last 30 days: ${s.last30 ?? 0}</div>
+          </div></div>
+        </div>
+        <div class="col-md-9">
+          <div class="card h-100"><div class="card-body">
+            <div class="text-muted mb-2">Top words</div>
+            ${(s.top_words||[]).map(([w,c])=>(
+              `<span class="badge bg-secondary me-1 mb-1">${w} <span class="opacity-75">(${c})</span></span>`
+            )).join('') || '<span class="text-muted">—</span>'}
+          </div></div>
+        </div>
+      </div>
+
+      <div class="card mt-4">
+        <div class="card-header">Daily message volume</div>
+        <div class="card-body">
+          ${(s.counts && s.counts.length) ? `
+            <div class="table-responsive">
+              <table class="table table-sm align-middle mb-0">
+                <thead><tr><th style="width:160px;">Date</th><th>Count</th></tr></thead>
+                <tbody>
+                  ${s.counts.map(row => `
+                    <tr>
+                      <td class="text-nowrap">${row.day}</td>
+                      <td>
+                        <div class="d-flex align-items-center gap-2">
+                          <div class="bg-primary" style="height:10px;width:${8 + (row.count||0)*12}px;border-radius:4px;"></div>
+                          <span class="text-muted">${row.count}</span>
+                        </div>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : `<p class="text-muted mb-0">No history yet.</p>`}
+        </div>
+      </div>
+    `;
+  }
+
+  btn?.addEventListener('click', loadStats);
+  // If no server stats provided, auto-fetch once
+  if(!hasServer){ loadStats(); }
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Book Lookup</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="container">
+    <h1>Book Lookup</h1>
+
+    <form class="card" method="get" action="/">
+      <div class="row">
+        <label>Genre #1 (required)
+          <input name="g1" list="genres" placeholder="e.g., fantasy" value="{{ g1_val|e }}" required>
+        </label>
+        <label>Genre #2
+          <input name="g2" list="genres" placeholder="e.g., young adult" value="{{ g2_val|e }}">
+        </label>
+        <label>Genre #3
+          <input name="g3" list="genres" placeholder="e.g., adventure" value="{{ g3_val|e }}">
+        </label>
+      </div>
+
+      <div class="row">
+        <label>Author (optional)
+          <input name="author" list="authors" placeholder="e.g., rowling" value="{{ author_val|e }}">
+        </label>
+      </div>
+
+      <!-- suggestions -->
+      <datalist id="genres">
+        {% for tag in genre_suggestions %}
+          <option value="{{ tag }}">
+        {% endfor %}
+      </datalist>
+      <datalist id="authors">
+        {% for a in author_suggestions %}
+          <option value="{{ a }}">
+        {% endfor %}
+      </datalist>
+
+      <button type="submit">Search</button>
+    </form>
+
+    {% if total is not none %}
+      <p class="muted">Showing {{ shown }} of {{ total }} results.</p>
+    {% endif %}
+
+    {% if rows %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            {% for col in columns %}<th>{{ col }}</th>{% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in rows %}
+            <tr>
+              {% for col in columns %}
+                <td>{{ r.get(col, "") }}</td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% elif total is not none %}
+      <p>No matches. Try different keywords or an author filter.</p>
+    {% endif %}
+  </main>
+</body>
+</html>

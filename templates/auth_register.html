@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}Create account · BookRecco{% endblock %}
+
+{% block content %}
+
+<section class="login-hero">
+  <div class="container auth-grid">
+
+    <!-- Left: Register form -->
+    <form class="form-card auth-card" method="post" action="{{ url_for('register') }}" novalidate>
+      <div class="auth-head">
+        <img src="{{ url_for('static', filename='brand/logo.png') }}" alt="" class="auth-logo">
+        <div>
+          <h1 class="auth-title">Create your account</h1>
+          <p class="muted">It’s quick and free.</p>
+        </div>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="alerts" style="margin-top:8px;">
+            {% for cat, msg in messages %}
+              <div class="alert {{ 'alert-error' if cat=='error' else 'alert-info' }}">{{ msg }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <div class="field">
+        <label class="label" for="username">Username</label>
+        <input class="input" id="username" name="username" type="text" autocomplete="username"
+               placeholder="e.g., keshara" required minlength="3" maxlength="80">
+        <div class="muted" style="margin-top:6px;font-size:.9rem;">
+          3–80 characters. You can change this later.
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="label" for="password">Password</label>
+        <div class="input-wrap">
+          <input class="input" id="password" name="password" type="password" autocomplete="new-password"
+                 placeholder="At least 6 characters" required minlength="6">
+          <button class="toggle-pass" type="button" aria-label="Show password">👁️</button>
+        </div>
+
+        <!-- Password strength -->
+        <div class="pw-meter" aria-hidden="true" style="margin-top:8px;">
+          <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+        </div>
+        <div id="pwHint" class="muted" style="margin-top:6px;font-size:.9rem;">
+          Tip: add a number and a symbol for a stronger password.
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="label" for="confirm">Confirm password</label>
+        <div class="input-wrap">
+          <input class="input" id="confirm" type="password" autocomplete="new-password"
+                 placeholder="Re-enter password" required minlength="6">
+          <button class="toggle-pass" type="button" aria-label="Show password">👁️</button>
+        </div>
+        <div id="matchMsg" class="muted" style="margin-top:6px;font-size:.9rem;" aria-live="polite"></div>
+      </div>
+
+      <div class="control-row" style="margin-top:12px;">
+        <button id="submitBtn" class="btn btn-primary" type="submit" disabled>Create account</button>
+        <a class="btn btn-ghost" href="{{ url_for('login') }}">Have an account? Sign in</a>
+      </div>
+    </form>
+
+    <!-- Right: Warm welcome panel -->
+    <aside class="welcome-card">
+      <div class="welcome-blobs" aria-hidden="true">
+        <div class="wblob a"></div>
+        <div class="wblob b"></div>
+      </div>
+      <div class="welcome-inner">
+        <h2>What you get</h2>
+        <ul class="welcome-points">
+          <li>Save your preferences</li>
+          <li>Faster searches</li>
+          <li>Roadmap updates</li>
+        </ul>
+        <p class="muted" style="margin-top:8px;">
+          Your role starts as <strong>user</strong>. Admins can upgrade roles later.
+        </p>
+      </div>
+    </aside>
+
+  </div>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // helper: toggle show/hide for any adjacent password field
+  document.querySelectorAll('.toggle-pass').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const input = btn.parentElement.querySelector('input');
+      const isPw = input.type === 'password';
+      input.type = isPw ? 'text' : 'password';
+      btn.textContent = isPw ? '🙈' : '👁️';
+      btn.setAttribute('aria-label', isPw ? 'Hide password' : 'Show password');
+      input.focus();
+    });
+  });
+
+  // strength meter
+  const pw = document.getElementById('password');
+  const confirmPw = document.getElementById('confirm');
+  const submitBtn = document.getElementById('submitBtn');
+  const matchMsg = document.getElementById('matchMsg');
+  const pwBars = Array.from(document.querySelectorAll('.pw-meter .bar'));
+  const pwHint = document.getElementById('pwHint');
+
+  function scorePassword(v){
+    let s = 0;
+    if(!v) return 0;
+    if(v.length >= 6) s++;
+    if(/[A-Z]/.test(v)) s++;
+    if(/[0-9]/.test(v)) s++;
+    if(/[^A-Za-z0-9]/.test(v)) s++;
+    if(v.length >= 12) s++; // bonus for length
+    return Math.min(s, 4);
+  }
+
+  function update(){
+    const val = pw.value || '';
+    const sc = scorePassword(val); // 0..4
+
+    pwBars.forEach((b, i) => {
+      b.classList.toggle('on', i < sc);
+    });
+    // hint text
+    const hints = [
+      'Too short — use at least 6 characters.',
+      'Weak — add uppercase letters.',
+      'Okay — add a number for strength.',
+      'Good — add a symbol for best strength.',
+      'Strong password!'
+    ];
+    pwHint.textContent = hints[sc];
+
+    // match check
+    const okLen = val.length >= 6;
+    const matches = confirmPw.value && (val === confirmPw.value);
+    matchMsg.textContent = confirmPw.value ? (matches ? 'Passwords match.' : 'Passwords do not match.') : '';
+    matchMsg.style.color = matches ? 'var(--accent)' : 'var(--muted)';
+
+    // enable submit if valid
+    submitBtn.disabled = !(okLen && matches);
+  }
+
+  pw.addEventListener('input', update);
+  confirmPw.addEventListener('input', update);
+  window.addEventListener('load', update);
+</script>
+{% endblock %}

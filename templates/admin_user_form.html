@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit User' if u else 'New User' }} · Admin{% endblock %}
+
+{% block head %}
+<style>
+  .form-grid{display:grid;grid-template-columns:repeat(2,minmax(240px,1fr));gap:12px}
+  .span-2{grid-column:1/-1}
+  .pw-meter{display:flex;gap:6px;margin-top:6px}
+  .pw-meter .bar{height:6px;flex:1;border-radius:6px;background:rgba(255,255,255,.08)}
+  .pw-meter .bar.on{background:var(--accent)}
+  .hint{font-size:.9rem;color:var(--muted)}
+  .input-wrap{display:flex;gap:6px;align-items:center}
+  .toggle-pass{border:none;background:transparent;cursor:pointer}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h1 style="margin:0 0 8px;">{{ 'Edit User' if u else 'New User' }}</h1>
+  <p class="muted" style="margin:0 0 12px;">
+    Username & role required. {% if u %}Leave password blank to keep current.{% else %}Set an initial password.{% endif %}
+  </p>
+
+  <form method="post" class="form-grid" novalidate>
+    <div class="span-2">
+      <label class="label" for="username">Username</label>
+      <input id="username" class="input" name="username" required value="{{ u.username if u }}">
+    </div>
+
+    <div>
+      <label class="label" for="role">Role</label>
+      <select id="role" class="input" name="role" required>
+        {% for r in ['user','author','admin'] %}
+          <option value="{{ r }}" {% if u and u.role==r %}selected{% endif %}>{{ r|capitalize }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="span-2">
+      <label class="label" for="password">Password</label>
+      <div class="input-wrap">
+        <input id="password" class="input" name="password" type="password" placeholder="{{ 'Leave blank to keep current' if u else 'At least 6 characters' }}">
+        <button class="toggle-pass" type="button" aria-label="Show password">👁️</button>
+      </div>
+      <div class="pw-meter" aria-hidden="true">
+        <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+      </div>
+      <div id="pwHint" class="hint">Tip: add a number and a symbol for a stronger password.</div>
+    </div>
+
+    <div class="span-2" style="display:flex;gap:10px;margin-top:6px;">
+      <button class="btn btn-primary" type="submit">Save</button>
+      <a class="btn btn-ghost" href="{{ url_for('admin_users_list') }}">Cancel</a>
+    </div>
+  </form>
+</div>
+
+<script>
+(function(){
+  const pw = document.getElementById('password');
+  const pwBars = Array.from(document.querySelectorAll('.pw-meter .bar'));
+  const pwHint = document.getElementById('pwHint');
+  const toggle = document.querySelector('.toggle-pass');
+
+  function score(v){
+    let s=0; if(!v) return 0;
+    if(v.length>=6) s++;
+    if(/[A-Z]/.test(v)) s++;
+    if(/[0-9]/.test(v)) s++;
+    if(/[^A-Za-z0-9]/.test(v)) s++;
+    if(v.length>=12) s++;
+    return Math.min(s,4);
+  }
+  function update(){
+    const sc = score(pw.value||'');
+    pwBars.forEach((b,i)=>b.classList.toggle('on', i<sc));
+    const tips=[
+      'Too short — 6+ chars recommended.',
+      'Weak — add uppercase letters.',
+      'Okay — add a number.',
+      'Good — add a symbol.',
+      'Strong password!'
+    ];
+    pwHint.textContent = tips[sc];
+  }
+  toggle.addEventListener('click', ()=>{
+    const isPw = pw.type==='password';
+    pw.type = isPw?'text':'password';
+    toggle.textContent = isPw?'🙈':'👁️';
+    toggle.setAttribute('aria-label', isPw?'Hide password':'Show password');
+    pw.focus();
+  });
+  pw.addEventListener('input', update);
+  update();
+})();
+</script>
+{% endblock %}

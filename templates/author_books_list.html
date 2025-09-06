@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}My Books — BookRecco{% endblock %}
+{% block content %}
+<h1>My Books{% if author %} — {{ author.name }}{% endif %}</h1>
+
+<div class="actions">
+  <a class="btn" href="{{ url_for('author_books_new_my') }}">Add Book</a>
+  <a class="btn secondary" href="{{ url_for('author_home') }}">Dashboard</a>
+</div>
+
+{% if items and items|length %}
+  <table class="table">
+    <thead>
+      <tr>
+        <th style="width:40%">Title</th>
+        <th>ISBN</th>
+        <th>Genres</th>
+        <th style="width:160px">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in items %}
+        <tr>
+          <td>{{ row.title }}</td>
+          <td>{{ row.isbn }}</td>
+          <td>{{ row.genres }}</td>
+          <td>
+            <a class="btn sm" href="{{ url_for('author_books_edit_my', bid=row.id) }}">Edit</a>
+            <form method="post" action="{{ url_for('author_books_delete_my', bid=row.id) }}" style="display:inline"
+                  onsubmit="return confirm('Delete this book?');">
+              <button type="submit" class="btn sm danger">Delete</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% else %}
+  <p>No books yet.</p>
+{% endif %}
+{% endblock %}

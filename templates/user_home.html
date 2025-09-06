@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}My Account · BookRecco{% endblock %}
+{% block content %}
+  <div class="card">
+    <h1>My Account</h1>
+    <p class="muted">Welcome, {{ current_user.username }}.</p>
+    <a class="btn" href="{{ url_for('search') }}">Find Books</a>
+  </div>
+{% endblock %}

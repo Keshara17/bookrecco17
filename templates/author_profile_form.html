@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}My Author Profile — BookRecco{% endblock %}
+{% block content %}
+<h1>My Author Profile</h1>
+
+<form method="post" class="form">
+  <label>
+    Name
+    <input type="text" name="name" value="{{ (a.name if a else '') | e }}" required>
+  </label>
+
+  <label>
+    Website (optional)
+    <input type="url" name="website" value="{{ (a.website if a else '') | e }}">
+  </label>
+
+  <label>
+    Bio
+    <textarea name="bio" rows="6">{{ (a.bio if a else '') | e }}</textarea>
+  </label>
+
+  <div class="actions">
+    <button type="submit" class="btn">Save Profile</button>
+    <a class="btn secondary" href="{{ url_for('author_home') }}">Back</a>
+  </div>
+</form>
+{% endblock %}

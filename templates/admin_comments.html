@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Comments · Moderation{% endblock %}
+
+{% block content %}
+  <div class="card">
+    <h1>Recent Comments</h1>
+    <p class="muted">Latest 500 comments across all books.</p>
+  </div>
+
+  <div class="card" style="margin-top:12px">
+    {% if rows %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>When</th>
+              <th>Book</th>
+              <th>User</th>
+              <th>Comment</th>
+            </tr>
+          </thead>
+          <tbody>
+          {% for r in rows %}
+            <tr>
+              <td>{{ r.id }}</td>
+              <td>{{ r.created_at }}</td>
+              <td>
+                <a class="text-link" href="{{ url_for('book', key=r.book_key) }}">
+                  {{ r.book_title }}
+                </a>
+                <div class="small muted">{{ r.book_key }}</div>
+              </td>
+              <td>{{ r.name or 'Anonymous' }}</td>
+              <td style="max-width:700px">{{ r.comment }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted">No comments yet.</p>
+    {% endif %}
+  </div>
+  
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Keyword Combos · Admin{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Keyword Combo Predictions <small class="muted">last {{ since_days }} days</small></h1>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('admin_predictions') }}">← Back to Trending</a>
+  </div>
+</div>
+
+{% if combos %}
+  {% for row in combos %}
+  <section class="card">
+    <header class="flex-between">
+      <h2 class="card-title">Combo: <span class="mono">{{ row.combo|join(' + ') }}</span></h2>
+      <div class="meta">
+        <span class="badge">this period: {{ row.curr }}</span>
+        <span class="badge">previous: {{ row.prev }}</span>
+        <span class="badge {% if row.delta >= 0 %}ok{% else %}warn{% endif %}">Δ {{ row.delta }}</span>
+      </div>
+    </header>
+
+    {% if row.recs %}
+      <div class="cards">
+        {% for b in row.recs %}
+        <article class="card item">
+          <h3 class="title">{{ b.title }}</h3>
+          <div class="sub">by {{ b.author or "Unknown" }}</div>
+          {% if b.genres %}<div class="tags">{{ b.genres }}</div>{% endif %}
+          <div class="meta">
+            {% if b.avg_rating %}<span class="badge">★ {{ '%.2f'|format(b.avg_rating) }}</span>{% endif %}
+            {% if b.__why %}<span class="badge alt">{{ b.__why }}</span>{% endif %}
+          </div>
+          {% if b._key %}<a class="btn btn-primary" href="{{ url_for('book', key=b._key) }}">Details</a>{% endif %}
+        </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p>No matching books found for this combo.</p>
+    {% endif %}
+  </section>
+  {% endfor %}
+{% else %}
+  <p>No 3-word combos found in this period.</p>
+{% endif %}
+{% endblock %}

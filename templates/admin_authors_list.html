@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Manage Authors · Admin{% endblock %}
+
+{% block head %}
+<style>
+  .admin-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:12px 0}
+  .admin-actions{display:flex;gap:8px;align-items:center}
+  .filter-row{display:flex;gap:8px;align-items:center;flex:1}
+  .input--search{min-width:280px}
+  .cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+  .author-card .card-title{font-size:1.05rem;margin:0}
+  .author-head{display:flex;gap:10px;align-items:center;margin-bottom:6px}
+  .avatar{width:36px;height:36px;border-radius:999px;background:rgba(255,255,255,.08);
+          display:grid;place-items:center;font-weight:700}
+  .small{font-size:.92rem}
+  .soft{opacity:.8}
+  .muted.small{font-size:.9rem}
+  .card-foot{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+  @media (max-width:680px){ .input--search{min-width:180px} }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h1 style="margin:0 0 6px;">Authors</h1>
+  <p class="muted" style="margin:0 0 8px;">Create, edit, and curate your author list.</p>
+
+  <div class="admin-toolbar">
+    <div class="filter-row">
+      <input id="q" class="input input--search" type="search" placeholder="Search name / website / bio">
+      <select id="sortSel" class="chip" aria-label="Sort">
+        <option value="name">Sort: Name (A→Z)</option>
+        <option value="date_desc">Sort: Newest first</option>
+        <option value="date_asc">Sort: Oldest first</option>
+      </select>
+      <span class="muted small" id="countLbl">
+        {{ items|length }} total
+      </span>
+    </div>
+    <div class="admin-actions">
+      <a class="btn btn-primary" href="{{ url_for('admin_authors_new') }}">+ New Author</a>
+    </div>
+  </div>
+
+  {% if items %}
+  <div id="grid" class="cards-grid">
+    {% for a in items %}
+    <article class="card author-card"
+             data-name="{{ (a.name or '')|lower }}"
+             data-web="{{ (a.website or '')|lower }}"
+             data-bio="{{ (a.bio or '')|lower }}"
+             data-date="{{ a.created_at.isoformat() if a.created_at }}">
+      <header class="author-head">
+        <div class="avatar">{{ (a.name or '?')[:1] | upper }}</div>
+        <div>
+          <h3 class="card-title">{{ a.name }}</h3>
+          {% if a.website %}
+            <a class="muted small" href="{{ a.website }}" target="_blank" rel="noopener">
+              {{ a.website|truncate(48) }}
+            </a>
+          {% endif %}
+        </div>
+      </header>
+
+      {% if a.bio %}
+        <p class="muted">{{ a.bio[:160] }}{% if a.bio|length > 160 %}…{% endif %}</p>
+      {% else %}
+        <p class="muted">No bio yet.</p>
+      {% endif %}
+
+      <div class="card-foot">
+        <span class="soft">{{ a.created_at.strftime('%Y-%m-%d') if a.created_at else '' }}</span>
+        <div style="display:flex;gap:8px;">
+          <a class="btn btn-ghost" href="{{ url_for('admin_authors_edit', aid=a.id) }}">Edit</a>
+          <form method="post" action="{{ url_for('admin_authors_delete', aid=a.id) }}"
+                onsubmit="return confirm('Delete “{{ a.name }}”?');" style="display:inline;">
+            <button class="btn btn-ghost" type="submit">Delete</button>
+          </form>
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+    <p class="muted" style="margin-top:10px;">No authors yet. Add your first one!</p>
+  {% endif %}
+</div>
+
+<script>
+(function(){
+  const q = document.getElementById('q');
+  const grid = document.getElementById('grid');
+  const sortSel = document.getElementById('sortSel');
+  const countLbl = document.getElementById('countLbl');
+  if(!grid) return;
+
+  function tokens(s){ return (s||'').toLowerCase().trim().split(/\s+/).filter(Boolean); }
+
+  function applyFilter(){
+    const toks = tokens(q.value);
+    let visible = 0;
+    [...grid.children].forEach(card=>{
+      const hay = (card.dataset.name + ' ' + card.dataset.web + ' ' + card.dataset.bio);
+      const ok = toks.every(t => hay.includes(t));
+      card.style.display = ok ? '' : 'none';
+      if(ok) visible++;
+    });
+    countLbl.textContent = visible + ' shown · ' + grid.children.length + ' total';
+  }
+
+  function applySort(){
+    const cards = [...grid.children];
+    const mode = sortSel.value;
+    const cmp = {
+      name: (a,b) => a.dataset.name.localeCompare(b.dataset.name, undefined, {sensitivity:'base'}),
+      date_desc: (a,b) => (new Date(b.dataset.date||0)) - (new Date(a.dataset.date||0)),
+      date_asc:  (a,b) => (new Date(a.dataset.date||0)) - (new Date(b.dataset.date||0)),
+    }[mode] || ((a,b)=>0);
+    cards.sort(cmp).forEach(c => grid.appendChild(c));
+  }
+
+  q.addEventListener('input', applyFilter);
+  sortSel.addEventListener('change', applySort);
+  applySort(); applyFilter();
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit Author' if a else 'New Author' }} · Admin{% endblock %}
+
+{% block head %}
+<style>
+  .form-grid{display:grid;grid-template-columns:repeat(2,minmax(240px,1fr));gap:12px}
+  .span-2{grid-column:1/-1}
+  .hint{font-size:.9rem;color:var(--muted)}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h1 style="margin:0 0 8px;">{{ 'Edit Author' if a else 'New Author' }}</h1>
+  <p class="muted" style="margin:0 0 12px;">Only name is required. Long URLs are okay.</p>
+
+  <form method="post" class="form-grid" novalidate>
+    <div class="span-2">
+      <label class="label" for="name">Name</label>
+      <input id="name" class="input" name="name" required value="{{ a.name if a }}">
+    </div>
+
+    <div class="span-2">
+      <label class="label" for="website">Website</label>
+      <input id="website" class="input" name="website" placeholder="https://…"
+             value="{{ a.website if a }}">
+      <div class="hint">Tip: prefer a canonical homepage or Wikipedia link.</div>
+    </div>
+
+    <div class="span-2">
+      <label class="label" for="bio">Bio</label>
+      <textarea id="bio" class="input" name="bio" rows="6"
+                placeholder="Short biography">{{ a.bio if a }}</textarea>
+    </div>
+
+    <div class="span-2" style="display:flex;gap:10px;margin-top:6px;">
+      <button class="btn btn-primary" type="submit">Save</button>
+      <a class="btn btn-ghost" href="{{ url_for('admin_authors_list') }}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}BookRecco{% endblock %}</title>
+
+  <!-- Site CSS (kept exactly as you had it) -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+  <!-- Favicon / social card -->
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='brand/logo.png') }}">
+  <meta property="og:title" content="BookRecco" />
+  <meta property="og:image" content="{{ url_for('static', filename='brand/logo.png', _external=True) }}" />
+  {% block head %}{% endblock %}
+
+  <!-- Chat widget styles (scoped) — kept and unchanged -->
+  <style>
+    .chat-fab {
+      position: fixed; right: 18px; bottom: 18px; z-index: 9999;
+      width: 56px; height: 56px; border-radius: 50%;
+      background: var(--accent, #3b82f6); color:#fff; border:none;
+      box-shadow: 0 8px 24px rgba(0,0,0,.3); cursor:pointer; font-size:24px;
+      display:flex; align-items:center; justify-content:center;
+    }
+    .chat-panel {
+      position: fixed; right: 18px; bottom: 86px; z-index: 9998;
+      width: 340px; max-height: 70vh; display:none; flex-direction:column;
+      background: #0b1220; color: #e5e7eb; border:1px solid #1f2937; border-radius: 12px;
+      overflow: hidden; box-shadow: 0 12px 40px rgba(0,0,0,.45);
+    }
+    .chat-panel.open { display:flex; }
+    .chat-head {
+      padding: 10px 12px; background: #101827; display:flex; align-items:center; gap:10px;
+      border-bottom: 1px solid #1f2937;
+    }
+    .chat-head img { width:26px; height:26px; border-radius:6px; }
+    .chat-head .title { font-weight:600; }
+    .chat-body {
+      padding: 10px; overflow:auto; display:flex; flex-direction:column; gap:10px;
+    }
+    .chat-msg {
+      max-width: 86%; padding: 10px 12px; border-radius: 12px;
+      line-height:1.35;
+      background: #111827; border:1px solid #1f2937;
+    }
+    .chat-msg.me {
+      align-self:flex-end; background:#1b2332; border-color:#283246;
+    }
+    .chat-cards { display:flex; flex-direction:column; gap:8px; }
+    .chat-card {
+      border:1px solid #1f2937; border-radius:10px; padding:8px; background:#0e1626;
+    }
+    .chat-card a { color:#93c5fd; text-decoration:none; }
+    .chat-foot {
+      display:flex; gap:6px; padding: 8px; border-top:1px solid #1f2937; background:#0f172a;
+    }
+    .chat-input {
+      flex:1; background:#0b1220; color:#e5e7eb; border:1px solid #1f2937;
+      border-radius:8px; padding:10px;
+    }
+    .chat-send {
+      background: var(--accent, #3b82f6); color:#fff; border:none; border-radius:8px; padding:10px 12px; cursor:pointer;
+    }
+    .chat-hint { font-size:.85rem; color:#9ca3af; }
+  </style>
+</head>
+
+<!-- Pick your theme: theme-forest (default), theme-ink, theme-sunset, theme-paper -->
+<body class="theme-forest">
+  <header class="site-header">
+    <div class="navbar container">
+      <a class="brand" href="{{ url_for('home') }}">
+        <img src="{{ url_for('static', filename='brand/logo.png') }}" alt="BookRecco" class="brand-logo">
+        <span>BookRecco</span>
+      </a>
+
+      <nav class="menu">
+        <a href="{{ url_for('home') }}">Home</a>
+        <a href="{{ url_for('search') }}">Search</a>
+        <a href="{{ url_for('about') }}">About</a>
+        <a href="{{ url_for('contact') }}">Contact</a>
+
+        {% if current_user.is_authenticated and current_user.role in ['author','admin'] %}
+          <div class="menu-group">
+            <a href="{{ url_for('author_home') }}">Author</a>
+            <a href="{{ url_for('author_profile') }}">My Profile</a>
+            <a href="{{ url_for('author_books_list_my') }}">My Books</a>
+            <a href="{{ url_for('author_books_new_my') }}">Add Book</a>
+          </div>
+        {% endif %}
+
+        {% if current_user.is_authenticated and current_user.role == 'admin' %}
+          <a href="{{ url_for('admin_home') }}">Admin</a>
+        {% endif %}
+
+        {% if current_user.is_authenticated %}
+          <a href="{{ url_for('logout') }}">Logout ({{ current_user.username }})</a>
+        {% else %}
+          <a href="{{ url_for('login') }}">Login</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>© BookRecco · Built with Flask</p>
+    </div>
+  </footer>
+
+  <!-- Chat FAB -->
+  <button id="chatFab" class="chat-fab" aria-label="Open chat">💬</button>
+
+  <!-- Chat Panel -->
+  <section id="chatPanel" class="chat-panel" aria-live="polite" aria-label="BookRecco chat">
+    <div class="chat-head">
+      <img src="{{ url_for('static', filename='brand/logo.png') }}" alt="">
+      <div>
+        <div class="title">BookRecco Assistant</div>
+        <div class="chat-hint">Try: <em>fantasy, mystery by Christie</em> · <em>upcoming releases</em> · <em>help</em></div>
+      </div>
+      <div style="margin-left:auto;">
+        <button id="chatClose" class="chat-send" style="padding:6px 10px; background:#334155">×</button>
+      </div>
+    </div>
+    <div id="chatBody" class="chat-body">
+      <div class="chat-msg">Hi! Tell me up to 3 genres (e.g., "science fiction, mystery") and optionally <em>by &lt;Author&gt;</em>. I can also show <strong>upcoming releases</strong> or say <strong>help</strong>.</div>
+    </div>
+    <div class="chat-foot">
+      <input id="chatInput" class="chat-input" placeholder="Type a message…">
+      <button id="chatSend" class="chat-send">Send</button>
+    </div>
+  </section>
+
+  {% block scripts %}{% endblock %}
+  <script>
+    (function(){
+      const fab = document.getElementById('chatFab');
+      const panel = document.getElementById('chatPanel');
+      const closeBtn = document.getElementById('chatClose');
+      const body = document.getElementById('chatBody');
+      const input = document.getElementById('chatInput');
+      const send = document.getElementById('chatSend');
+
+      function toggle(open){
+        panel.classList.toggle('open', open ?? !panel.classList.contains('open'));
+        if(panel.classList.contains('open')) input.focus();
+      }
+      fab.addEventListener('click', () => toggle(true));
+      closeBtn.addEventListener('click', () => toggle(false));
+
+      function addMsg(text, me=false){
+        const div = document.createElement('div');
+        div.className = 'chat-msg' + (me ? ' me' : '');
+        div.innerHTML = text;
+        body.appendChild(div);
+        body.scrollTop = body.scrollHeight;
+      }
+
+      function addCards(items){
+        const wrap = document.createElement('div');
+        wrap.className = 'chat-cards';
+        (items||[]).forEach(it => {
+          const card = document.createElement('div');
+          card.className = 'chat-card';
+          card.innerHTML = `
+            <div style="font-weight:600">${it.title || ''}</div>
+            <div class="chat-hint">${it.author || ''}</div>
+            <div class="chat-hint">${it.genres || ''} ${it.pill ? ' · ' + it.pill : ''}</div>
+            ${it.url ? `<a href="${it.url}" target="_blank" rel="noopener">Open</a>` : ''}
+          `;
+          wrap.appendChild(card);
+        });
+        body.appendChild(wrap);
+        body.scrollTop = body.scrollHeight;
+      }
+
+      // Helper: build query string
+      function qs(obj){
+        const p = new URLSearchParams();
+        Object.keys(obj).forEach(k => {
+          const v = obj[k];
+          if(v !== undefined && v !== null && String(v).trim() !== '') p.append(k, v);
+        });
+        return p.toString();
+      }
+
+      // Parse input like: "fantasy, mystery by christie"
+      function parseQuery(text){
+        const t = text.toLowerCase().trim();
+        const upcoming = /upcoming|release|coming soon/.test(t);
+        if (upcoming) return { type: 'upcoming' };
+
+        const help = t === 'help' || /^how/.test(t);
+        if (help) return { type: 'help' };
+
+        let author = '';
+        const byIdx = t.indexOf(' by ');
+        let genres = t;
+        if (byIdx >= 0){
+          genres = t.slice(0, byIdx);
+          author = t.slice(byIdx + 4).trim();
+        }
+        const parts = genres.split(',').map(s => s.trim()).filter(Boolean);
+        return { type: 'search', g1: parts[0] || '', g2: parts[1] || '', g3: parts[2] || '', author };
+      }
+
+      async function ask(){
+        const text = (input.value || '').trim();
+        if(!text) return;
+        addMsg(text, true);
+        input.value = '';
+
+        const parsed = parseQuery(text);
+
+        try{
+          if (parsed.type === 'help'){
+            addMsg('Tell me up to <b>3 genres</b> like <i>fantasy, mystery</i> and optionally add <b>by Author</b>. Try "<i>upcoming releases</i>" to see new books.');
+            return;
+          }
+
+          if (parsed.type === 'upcoming'){
+            const url = '{{ url_for("api.api_upcoming") }}';
+            const r = await fetch(url);
+            const js = await r.json();
+            addMsg(`Here are ${js.count} upcoming or newly released books:`);
+            addCards((js.items || []).map(x => ({
+              title: x.title, author: x.author, genres: x.genres,
+              pill: x.release_str, url: x.source_url
+            })));
+            return;
+          }
+
+          if (parsed.type === 'search'){
+            const url = '{{ url_for("api.api_books_search") }}?' + qs({
+              g1: parsed.g1, g2: parsed.g2, g3: parsed.g3, author: parsed.author, limit: 12
+            });
+            const r = await fetch(url);
+            const js = await r.json();
+            if ((js.items || []).length === 0){
+              // fallback: popular recs
+              const recUrl = '{{ url_for("api.api_recommendations") }}?source=openlibrary&limit=12&subject=' + encodeURIComponent(parsed.g1 || 'fiction');
+              const rr = await fetch(recUrl);
+              const j2 = await rr.json();
+              addMsg('No exact matches. Here are some popular picks instead:');
+              addCards((j2.items || []).map(x => ({
+                title: x.title, author: x.author, genres: x.genres, url: x.source_url
+              })));
+              return;
+            }
+            addMsg(`Found ${js.count} books. Top results:`);
+            addCards((js.items || []).map(x => ({
+              title: x.title, author: x.author, genres: x.genres
+            })));
+            return;
+          }
+
+          // Absolute fallback: curated recs
+          const recUrl = '{{ url_for("api.api_recommendations") }}?source=openlibrary&limit=12';
+          const rr = await fetch(recUrl);
+          const j2 = await rr.json();
+          addMsg('Here are some recommendations:');
+          addCards((j2.items || []).map(x => ({
+            title: x.title, author: x.author, genres: x.genres, url: x.source_url
+          })));
+        }catch(e){
+          addMsg('Sorry, something went wrong.');
+        }
+      }
+
+      send.addEventListener('click', ask);
+      input.addEventListener('keydown', e => { if(e.key === 'Enter') ask(); });
+    })();
+  </script>
+</body>
+</html>

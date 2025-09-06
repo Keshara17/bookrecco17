@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Admin · BookRecco{% endblock %}
+
+{% block content %}
+  <div class="card">
+    <h1>Admin Dashboard</h1>
+    <p class="muted">Quick stats for your site.</p>
+
+    <div class="row" style="margin-top:12px">
+      <div class="card" style="flex:1">
+        <h3>Total Users</h3>
+        <p style="font-size:28px; font-weight:700">{{ users }}</p>
+      </div>
+      <div class="card" style="flex:1">
+        <h3>Total Books</h3>
+        <p style="font-size:28px; font-weight:700">{{ books }}</p>
+      </div>
+      <div class="card" style="flex:1">
+        <h3>Authors</h3>
+        <p class="muted">{{ authors }}</p>
+      </div>
+    </div>
+
+    <div class="row" style="margin-top:12px">
+      
+      <a class="btn" href="{{ url_for('admin_feedback') }}">Feedback Analysis</a>
+      <a class="btn" href="{{ url_for('home') }}">Back to Home</a>
+      <a class="btn" href="{{ url_for('moderate_comments') }}">View Comments</a>
+      <a href="{{ url_for('admin_search_logs') }}" class="btn btn-info"> Search Logs</a>
+     
+
+ 
+
+      <a href="{{ url_for('admin_books_list') }}"   class="btn btn-info">Manage Books</a>
+<a href="{{ url_for('admin_authors_list') }}" class="btn btn-info">Author Portal</a>
+<a href="{{ url_for('admin_users_list') }}"   class="btn btn-info">Manage Users</a>
+
+
+
+
+
+
+
+    </div>
+  </div>
+{% endblock %}
